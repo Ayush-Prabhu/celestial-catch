@@ -7,7 +7,7 @@ const CONFIG_PATH: String = "res://config.cfg"
 const QUEUE_PATH: String = "user://save_queue.json"
 const PERMANENT_REJECT_CODES: Array[int] = [400, 403, 404, 409, 422]
 
-@export var saves_table: String = "player_saves"
+@export var players_table: String = "players"
 @export var request_timeout_sec: float = 15.0
 
 var _supabase_url: String = ""
@@ -16,6 +16,7 @@ var _auth_base_url: String = ""
 var _anon_key: String = ""
 var _access_token: String = ""
 var _refresh_token: String = ""
+var _user_id: String = ""
 var _offline_only: bool = true
 
 var _http: HTTPRequest
@@ -46,9 +47,12 @@ func is_online_configured() -> bool:
 	return not _offline_only
 
 
-func set_session(access_token: String, refresh_token: String = "") -> void:
+func set_session(access_token: String, refresh_token: String = "", user_id: String = "") -> void:
 	_access_token = access_token.strip_edges()
 	_refresh_token = refresh_token.strip_edges()
+	_user_id = user_id.strip_edges()
+	if _user_id.is_empty() and not _access_token.is_empty():
+		_user_id = _extract_jwt_sub(_access_token)
 	_refresh_attempted_for_retry = false
 	if not _offline_only and not _access_token.is_empty() and not _queue.is_empty():
 		flush_offline_queue()
@@ -64,7 +68,7 @@ func login_with_password(email: String, password: String) -> void:
 		"apikey: " + _anon_key,
 		"Authorization: Bearer " + _anon_key,
 	])
-	_start_request(endpoint, headers, body, "login", {})
+	_start_request(endpoint, headers, body, "login", {}, HTTPClient.METHOD_POST)
 
 
 func submit_capture(body_id: String, lat: float, lon: float, unix_utc: float) -> void:
@@ -98,25 +102,24 @@ func flush_offline_queue() -> void:
 
 
 func sync_player_save() -> void:
-	if _offline_only or _access_token.is_empty() or _request_in_flight:
+	if _offline_only or _access_token.is_empty() or _user_id.is_empty() or _request_in_flight:
 		save_synced.emit(false)
 		return
 
 	var payload: Dictionary = {
 		"current_world_id": GameState.current_world_id,
-		"energy": GameState.energy,
-		"captured_bodies": GameState.captured_bodies,
-		"updated_at": int(Time.get_unix_time_from_system()),
+		"energy": maxi(GameState.energy, 0),
 	}
-	var endpoint: String = _supabase_url + "/" + saves_table
+	var endpoint: String = "%s/%s?id=eq.%s" % [_supabase_url, players_table, _user_id.uri_encode()]
 	var headers: PackedStringArray = _build_auth_headers()
-	_start_request(endpoint, headers, JSON.stringify(payload), "sync_save", payload)
+	_start_request(endpoint, headers, JSON.stringify(payload), "sync_save", payload, HTTPClient.METHOD_PATCH)
+
 
 
 func _send_verify_capture(payload: Dictionary, op_name: String) -> void:
 	var endpoint: String = _functions_base_url + "/verify-capture"
 	var headers: PackedStringArray = _build_auth_headers()
-	_start_request(endpoint, headers, JSON.stringify(payload), op_name, payload)
+	_start_request(endpoint, headers, JSON.stringify(payload), op_name, payload, HTTPClient.METHOD_POST)
 
 
 func _refresh_access_token() -> bool:
@@ -128,7 +131,7 @@ func _refresh_access_token() -> bool:
 		"Content-Type: application/json",
 		"apikey: " + _anon_key,
 	])
-	_start_request(endpoint, headers, body, "refresh_token", {})
+	_start_request(endpoint, headers, body, "refresh_token", {}, HTTPClient.METHOD_POST)
 	return true
 
 
@@ -145,13 +148,14 @@ func _start_request(
 	headers: PackedStringArray,
 	body: String,
 	op_name: String,
-	payload: Dictionary
+	payload: Dictionary,
+	method: HTTPClient.Method = HTTPClient.METHOD_POST
 ) -> void:
 	_request_in_flight = true
 	_active_op = op_name
 	_active_payload = payload
 
-	var err: Error = _http.request(endpoint, headers, HTTPClient.METHOD_POST, body)
+	var err: Error = _http.request(endpoint, headers, method, body)
 	if err != OK:
 		_request_in_flight = false
 		_active_op = ""
@@ -183,6 +187,11 @@ func _on_request_completed(
 			_access_token = str(parsed.get("access_token", ""))
 			if parsed.has("refresh_token"):
 				_refresh_token = str(parsed.get("refresh_token", ""))
+			var user_var: Variant = parsed.get("user", null)
+			if typeof(user_var) == TYPE_DICTIONARY:
+				_user_id = str((user_var as Dictionary).get("id", _user_id))
+			if _user_id.is_empty() and not _access_token.is_empty():
+				_user_id = _extract_jwt_sub(_access_token)
 			_refresh_attempted_for_retry = false
 			if op == "refresh_token" and not _pending_retry_op.is_empty():
 				var retry_op: String = _pending_retry_op
@@ -234,6 +243,8 @@ func _on_request_completed(
 				_queue.pop_front()
 				_save_queue()
 			capture_verified.emit(body_id, false)
+			if not _queue.is_empty():
+				flush_offline_queue()
 			return
 
 		# Transient failure (network/timeout/429/5xx): keep in queue preserving original unix_utc.
@@ -243,8 +254,31 @@ func _on_request_completed(
 		return
 
 	if op == "sync_save":
+		if transport_ok and response_code == 401 and not _refresh_attempted_for_retry and not _refresh_token.is_empty():
+			_refresh_attempted_for_retry = true
+			_pending_retry_op = op
+			_pending_retry_payload = payload
+			if not _refresh_access_token():
+				save_synced.emit(false)
+			return
 		var ok: bool = transport_ok and response_code >= 200 and response_code < 300
+		if ok:
+			_refresh_attempted_for_retry = false
 		save_synced.emit(ok)
+
+
+func _extract_jwt_sub(jwt: String) -> String:
+	var parts: PackedStringArray = jwt.split(".")
+	if parts.size() < 2:
+		return ""
+	var b64: String = parts[1].replace("-", "+").replace("_", "/")
+	var pad: int = (4 - (b64.length() % 4)) % 4
+	b64 += "=".repeat(pad)
+	var decoded: String = Marshalls.base64_to_raw(b64).get_string_from_utf8()
+	var claims: Variant = JSON.parse_string(decoded)
+	if typeof(claims) == TYPE_DICTIONARY:
+		return str((claims as Dictionary).get("sub", ""))
+	return ""
 
 
 func _load_config() -> void:

@@ -987,10 +987,10 @@ Deno.serve(async (req: Request): Promise<Response> => {
       return reject("Invalid stored player action timestamp", 500);
     }
 
-    // Use server elapsed time rather than trusting the
-    // client clock to calculate travel speed.
-    const elapsedSeconds =
-      (serverNowMs - previousActionMs) / 1000.0;
+    // Use validated client capture timestamp so back-to-back offline flushes
+    // do not trigger false speed-lock violations.
+    const previousActionSeconds = previousActionMs / 1000.0;
+    const elapsedSeconds = requestTimeSeconds - previousActionSeconds;
 
     if (elapsedSeconds <= 0) {
       return reject("Non-monotonic player action time");
@@ -1020,7 +1020,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
   // 7. COMMIT VERIFIED CAPTURE ATOMICALLY
   // ----------------------------------------------------------
 
-  const actionAt = new Date(Date.now()).toISOString();
+  const actionAt = new Date(requestTimeSeconds * 1000).toISOString();
 
   const {
     error: commitError,
