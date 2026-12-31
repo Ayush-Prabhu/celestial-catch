@@ -97,6 +97,12 @@ jobs:
           cdn_base = "${CDN_URL}"
           EOF
 
+      - name: Install Android build template
+        run: |
+          mkdir -p android/build
+          unzip -q -o "${HOME}/.local/share/godot/export_templates/${GODOT_VERSION}.${GODOT_STATUS}/android_source.zip" -d android/build
+          echo "${GODOT_VERSION}.${GODOT_STATUS}" > android/.build_version
+
       - name: Export APK
         env:
           BUILD_MODE: ${{ github.event.inputs.build_mode || 'release' }}
