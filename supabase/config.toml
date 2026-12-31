@@ -1,0 +1,2 @@
+[functions.verify-capture]
+verify_jwt = true

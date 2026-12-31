@@ -1,0 +1,112 @@
+[gd_scene load_steps=10 format=3]
+
+[ext_resource type="Script" path="res://scripts/CaptureBattle.gd" id="1_battle"]
+[ext_resource type="Script" path="res://scripts/CelestialBody2D.gd" id="2_body"]
+[ext_resource type="PackedScene" path="res://scenes/Moon.tscn" id="3_moon"]
+[ext_resource type="AudioStream" path="res://assets/audio/gravity_hum.wav" id="4_hum"]
+[ext_resource type="AudioStream" path="res://assets/audio/eclipse_lock.wav" id="5_eclipse"]
+[ext_resource type="AudioStream" path="res://assets/audio/capture_success.wav" id="6_success"]
+[ext_resource type="AudioStream" path="res://assets/audio/ui_click.wav" id="7_click"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_earth"]
+radius = 36.0
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_target"]
+radius = 22.0
+
+[node name="CaptureBattle" type="Node2D"]
+script = ExtResource("1_battle")
+moon_scene = ExtResource("3_moon")
+
+[node name="World" type="Node2D" parent="."]
+
+[node name="Sun" type="Node2D" parent="World"]
+position = Vector2(120, 360)
+
+[node name="SunVisual" type="Polygon2D" parent="World/Sun"]
+color = Color(1, 0.9, 0.45, 1)
+polygon = PackedVector2Array(-28, -12, -12, -28, 12, -28, 28, -12, 28, 12, 12, 28, -12, 28, -28, 12)
+
+[node name="Earth" type="RigidBody2D" parent="World"]
+position = Vector2(520, 360)
+gravity_scale = 0.0
+freeze = true
+script = ExtResource("2_body")
+body_id = "earth"
+body_display_name = "Earth"
+is_eclipse_occluder = true
+
+[node name="Polygon2D" type="Polygon2D" parent="World/Earth"]
+color = Color(0.22, 0.55, 0.95, 1)
+polygon = PackedVector2Array(-36, -16, -16, -36, 16, -36, 36, -16, 36, 16, 16, 36, -16, 36, -36, 16)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="World/Earth"]
+shape = SubResource("CircleShape2D_earth")
+
+[node name="WildTarget" type="RigidBody2D" parent="World"]
+position = Vector2(860, 360)
+gravity_scale = 0.0
+mass = 4.0
+linear_damp = 0.05
+script = ExtResource("2_body")
+body_id = "mars"
+body_display_name = "Mars"
+is_eclipse_occluder = false
+
+[node name="Polygon2D" type="Polygon2D" parent="World/WildTarget"]
+color = Color(0.88, 0.38, 0.24, 1)
+polygon = PackedVector2Array(-22, -10, -10, -22, 10, -22, 22, -10, 22, 10, 10, 22, -10, 22, -22, 10)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="World/WildTarget"]
+shape = SubResource("CircleShape2D_target")
+
+[node name="Player" type="Node2D" parent="."]
+
+[node name="DeployPoint" type="Marker2D" parent="Player"]
+position = Vector2(700, 360)
+
+[node name="ShadowRay" type="RayCast2D" parent="."]
+enabled = false
+
+[node name="ResonanceTimer" type="Timer" parent="."]
+wait_time = 0.1
+
+[node name="CaptureTimer" type="Timer" parent="."]
+wait_time = 4.0
+one_shot = true
+
+[node name="UI" type="CanvasLayer" parent="."]
+
+[node name="StatusLabel" type="Label" parent="UI"]
+offset_left = 24.0
+offset_top = 20.0
+offset_right = 560.0
+offset_bottom = 48.0
+text = "Deploy Moon to begin capture."
+
+[node name="HintLabel" type="Label" parent="UI"]
+offset_left = 24.0
+offset_top = 52.0
+offset_right = 560.0
+offset_bottom = 80.0
+text = "Press Space to deploy Moon."
+
+[node name="CaptureProgress" type="ProgressBar" parent="UI"]
+offset_left = 24.0
+offset_top = 88.0
+offset_right = 320.0
+offset_bottom = 112.0
+max_value = 1.0
+show_percentage = false
+
+[node name="GravityHumSFX" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("4_hum")
+
+[node name="EclipseLockSFX" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("5_eclipse")
+
+[node name="CaptureSuccessSFX" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("6_success")
+
+[node name="UIClickSFX" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("7_click")

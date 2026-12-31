@@ -1,0 +1,122 @@
+{
+  "moon": {
+    "display_name": "The Moon",
+    "type": "moon",
+    "mass_earth": 0.0123,
+    "gravity_g": 0.165,
+    "orbital_period_days": 27.321661,
+    "ra_j2000_deg": null,
+    "dec_j2000_deg": null,
+    "dist_ly": 0,
+    "walk_meters_per_face": 0,
+    "faces_required": 1,
+    "unlock_lore": "Earth's first companion has returned to its ancient silence. Beneath its silver dust, forgotten craters preserve the memory of a world before time.",
+    "biome_palette": {
+      "ground": "#55565C",
+      "road_safe": "#FFF4CE",
+      "water": "#253C54",
+      "park": "#66785A",
+      "building": "#A7A9B0"
+    }
+  },
+  "venus": {
+    "display_name": "Venus",
+    "type": "planet",
+    "mass_earth": 0.815,
+    "gravity_g": 0.904,
+    "orbital_period_days": 224.701,
+    "ra_j2000_deg": null,
+    "dec_j2000_deg": null,
+    "dist_ly": 0,
+    "walk_meters_per_face": 250,
+    "faces_required": 4,
+    "unlock_lore": "Beneath an endless amber sky, an ancient world burns beneath its own atmosphere. Its silent mountains guard secrets sealed beneath clouds of golden fire.",
+    "biome_palette": {
+      "ground": "#5A3428",
+      "road_safe": "#EAF2BE",
+      "water": "#273E58",
+      "park": "#7E8B4A",
+      "building": "#B66E49"
+    }
+  },
+  "mars": {
+    "display_name": "Mars",
+    "type": "planet",
+    "mass_earth": 0.107,
+    "gravity_g": 0.38,
+    "orbital_period_days": 686.98,
+    "ra_j2000_deg": null,
+    "dec_j2000_deg": null,
+    "dist_ly": 0,
+    "walk_meters_per_face": 250,
+    "faces_required": 4,
+    "unlock_lore": "The rust-colored horizon stretches across a kingdom of forgotten rivers. Beneath its crimson dust, the echoes of an ancient ocean still remain.",
+    "biome_palette": {
+      "ground": "#8F3F2A",
+      "road_safe": "#F4D3A1",
+      "water": "#3B231D",
+      "park": "#B85C38",
+      "building": "#5C2A1E"
+    }
+  },
+  "jupiter": {
+    "display_name": "Jupiter",
+    "type": "planet",
+    "mass_earth": 317.83,
+    "gravity_g": 2.64,
+    "orbital_period_days": 4332.589,
+    "ra_j2000_deg": null,
+    "dec_j2000_deg": null,
+    "dist_ly": 0,
+    "walk_meters_per_face": 250,
+    "faces_required": 4,
+    "unlock_lore": "A colossal tempest wanders beneath endless bands of swirling clouds. Its immense gravitational heart remembers every world that ever crossed its path.",
+    "biome_palette": {
+      "ground": "#76513B",
+      "road_safe": "#DDF4FF",
+      "water": "#254E68",
+      "park": "#75915A",
+      "building": "#B77D54"
+    }
+  },
+  "saturn": {
+    "display_name": "Saturn",
+    "type": "planet",
+    "mass_earth": 95.16,
+    "gravity_g": 1.14,
+    "orbital_period_days": 10755.699,
+    "ra_j2000_deg": null,
+    "dec_j2000_deg": null,
+    "dist_ly": 0,
+    "walk_meters_per_face": 250,
+    "faces_required": 4,
+    "unlock_lore": "Ancient rings circle a world suspended in golden twilight. Countless fragments drift through its silent kingdom, each carrying a piece of forgotten history.",
+    "biome_palette": {
+      "ground": "#78653C",
+      "road_safe": "#FFF4D6",
+      "water": "#405F77",
+      "park": "#91A16A",
+      "building": "#B59A63"
+    }
+  },
+  "alpha_centauri": {
+    "display_name": "Alpha Centauri AB",
+    "type": "star_system",
+    "mass_earth": 701184.38,
+    "gravity_g": null,
+    "orbital_period_days": 29187.13,
+    "ra_j2000_deg": 219.902083,
+    "dec_j2000_deg": -60.833972,
+    "dist_ly": 4.365,
+    "walk_meters_per_face": 500,
+    "faces_required": 4,
+    "unlock_lore": "Two ancient suns dance through the darkness, bound by a gravity older than humanity. Beyond their golden light lies the promise of another home, waiting among the stars.",
+    "biome_palette": {
+      "ground": "#10243B",
+      "road_safe": "#FFE07A",
+      "water": "#1E5570",
+      "park": "#315B4A",
+      "building": "#46516B"
+    }
+  }
+}

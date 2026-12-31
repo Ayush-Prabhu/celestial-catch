@@ -1,0 +1,61 @@
+{
+  "target_file": "res://autoload/CelestialMath.gd",
+  "design_notes": {
+    "precision": "Uses 64-bit GDScript float scalars inside the hot loop instead of 32-bit Vector3 to prevent rounding drift on distant stars.",
+    "thread_safety": "shift_star_catalog() is completely pure (never mutates input Dictionaries or touches the SceneTree) and writes into a freshly pre-allocated Array[Dictionary]. Safe to call inside WorkerThreadPool.add_task().",
+    "solar_system_fast_path": "When target_dist_ly <= 0.001 (Mars, Venus, Jupiter, Saturn, Moon), stellar parallax is < 0.001 arcsec, so the full 9,000-star shift is skipped and stars are returned directly.",
+    "magnitude_physics": "Applies inverse-square brightness shift m_new = m_old + 5 * log10(d_new / d_old) using constant 2.171472409516259 (= 5 / ln(10)). The Sun uses absolute magnitude M_sun = 4.83 and 10 pc = 32.61563777 ly.",
+    "self_star_guard": "If a star's shifted distance is < 0.0001 ly (the star you are currently orbiting), it is omitted so the sky dome never renders a NaN or divide-by-zero sprite."
+  },
+  "gdscript_code": "signal star_catalog_shifted(target_id: String, shifted_stars: Array, home_beacon_ra_dec: Vector2)\n\nconst MAG_FACTOR: float = 2.171472409516259\nconst SUN_ABS_MAG: float = 4.83\nconst TEN_PARSECS_LY: float = 32.61563777167433\nconst SELF_STAR_EPS_LY: float = 0.0001\nconst SOLAR_SYSTEM_CUTOFF_LY: float = 0.001\nconst DEFAULT_FALLBACK_DIST_LY: float = 1000.0\n\nvar _active_shift_tasks: Array[int] = []\n\nfunc equatorial_to_cartesian_ly(ra_deg: float, dec_deg: float, dist_ly: float) -> Vector3:\n\tvar ra: float = deg_to_rad(ra_deg)\n\tvar dec: float = deg_to_rad(dec_deg)\n\tvar cos_dec: float = cos(dec)\n\treturn Vector3(\n\t\tdist_ly * cos_dec * cos(ra),\n\t\tdist_ly * cos_dec * sin(ra),\n\t\tdist_ly * sin(dec)\n\t)\n\nfunc get_home_beacon_ra_dec(target_ra_deg: float, target_dec_deg: float, target_dist_ly: float = 4.37) -> Dictionary:\n\tvar inv_ra: float = fposmod(target_ra_deg + 180.0, 360.0)\n\tvar inv_dec: float = -target_dec_deg\n\tvar d_ly: float = maxf(target_dist_ly, SELF_STAR_EPS_LY)\n\tvar apparent_mag: float = SUN_ABS_MAG + MAG_FACTOR * log(d_ly / TEN_PARSECS_LY)\n\treturn {\n\t\t\"ra\": inv_ra,\n\t\t\"dec\": inv_dec,\n\t\t\"dist_ly\": d_ly,\n\t\t\"mag\": apparent_mag\n\t}\n\nfunc get_home_beacon_alt_az(target_id: String, lat_deg: float, lon_deg: float, unix_utc: float) -> Vector2:\n\tvar ra_dec: Vector2\n\tif target_id == \"earth\":\n\t\treturn Vector2(0.0, -90.0)\n\tvar star_meta: Dictionary = _lookup_star_system(target_id)\n\tif not star_meta.is_empty():\n\t\tvar beacon: Dictionary = get_home_beacon_ra_dec(\n\t\t\tfloat(star_meta[\"ra\"]),\n\t\t\tfloat(star_meta[\"dec\"]),\n\t\t\tfloat(star_meta[\"dist_ly\"])\n\t\t)\n\t\tra_dec = Vector2(float(beacon[\"ra\"]), float(beacon[\"dec\"]))\n\telse:\n\t\tra_dec = get_planet_ra_dec(\"sun\", unix_utc)\n\treturn ra_dec_to_alt_az(ra_dec.x, ra_dec.y, lat_deg, lon_deg, unix_utc)\n\nfunc shift_star_catalog(stars: Array, target_ra_deg: float, target_dec_deg: float, target_dist_ly: float) -> Array:\n\tvar shifted: Array[Dictionary] = []\n\tvar total: int = stars.size()\n\tif total == 0:\n\t\treturn shifted\n\n\tif target_dist_ly <= SOLAR_SYSTEM_CUTOFF_LY:\n\t\tshifted.resize(total)\n\t\tfor i: int in total:\n\t\t\tshifted[i] = (stars[i] as Dictionary).duplicate()\n\t\treturn shifted\n\n\tvar o_ra: float = deg_to_rad(target_ra_deg)\n\tvar o_dec: float = deg_to_rad(target_dec_deg)\n\tvar o_cos_dec: float = cos(o_dec)\n\tvar ox: float = target_dist_ly * o_cos_dec * cos(o_ra)\n\tvar oy: float = target_dist_ly * o_cos_dec * sin(o_ra)\n\tvar oz: float = target_dist_ly * sin(o_dec)\n\n\tshifted.resize(total + 1)\n\tvar out_idx: int = 0\n\n\tfor i: int in total:\n\t\tvar s: Dictionary = stars[i] as Dictionary\n\t\tvar s_ra_deg: float = float(s.get(\"ra\", 0.0))\n\t\tvar s_dec_deg: float = float(s.get(\"dec\", 0.0))\n\t\tvar s_mag: float = float(s.get(\"mag\", 6.0))\n\t\tvar raw_dist: Variant = s.get(\"dist_ly\", DEFAULT_FALLBACK_DIST_LY)\n\t\tvar s_dist: float = float(raw_dist) if raw_dist != null and float(raw_dist) > 0.0 else DEFAULT_FALLBACK_DIST_LY\n\n\t\tvar s_ra: float = deg_to_rad(s_ra_deg)\n\t\tvar s_dec: float = deg_to_rad(s_dec_deg)\n\t\tvar s_cos_dec: float = cos(s_dec)\n\t\tvar dx: float = s_dist * s_cos_dec * cos(s_ra) - ox\n\t\tvar dy: float = s_dist * s_cos_dec * sin(s_ra) - oy\n\t\tvar dz: float = s_dist * sin(s_dec) - oz\n\n\t\tvar rho_sq: float = dx * dx + dy * dy\n\t\tvar new_dist: float = sqrt(rho_sq + dz * dz)\n\t\tif new_dist < SELF_STAR_EPS_LY:\n\t\t\tcontinue\n\n\t\tvar new_ra_deg: float = fposmod(rad_to_deg(atan2(dy, dx)), 360.0)\n\t\tvar new_dec_deg: float = rad_to_deg(atan2(dz, sqrt(rho_sq)))\n\t\tvar new_mag: float = s_mag + MAG_FACTOR * log(new_dist / s_dist)\n\n\t\tshifted[out_idx] = {\n\t\t\t\"id\": s.get(\"id\", -1),\n\t\t\t\"name\": s.get(\"name\", \"\"),\n\t\t\t\"ra\": new_ra_deg,\n\t\t\t\"dec\": new_dec_deg,\n\t\t\t\"mag\": new_mag,\n\t\t\t\"dist_ly\": new_dist,\n\t\t\t\"bv\": float(s.get(\"bv\", 0.0))\n\t\t}\n\t\tout_idx += 1\n\n\tvar sun_beacon: Dictionary = get_home_beacon_ra_dec(target_ra_deg, target_dec_deg, target_dist_ly)\n\tshifted[out_idx] = {\n\t\t\"id\": 0,\n\t\t\"name\": \"Sol (Home Beacon)\",\n\t\t\"ra\": sun_beacon[\"ra\"],\n\t\t\"dec\": sun_beacon[\"dec\"],\n\t\t\"mag\": sun_beacon[\"mag\"],\n\t\t\"dist_ly\": sun_beacon[\"dist_ly\"],\n\t\t\"bv\": 0.65,\n\t\t\"is_home_beacon\": true\n\t}\n\tout_idx += 1\n\n\tshifted.resize(out_idx)\n\treturn shifted\n\nfunc shift_star_catalog_async(target_id: String, stars: Array, target_ra_deg: float, target_dec_deg: float, target_dist_ly: float) -> void:\n\tvar stars_snapshot: Array = stars.duplicate(false)\n\tvar task_id: int = WorkerThreadPool.add_task(func() -> void:\n\t\tvar result: Array = shift_star_catalog(stars_snapshot, target_ra_deg, target_dec_deg, target_dist_ly)\n\t\tvar beacon: Dictionary = get_home_beacon_ra_dec(target_ra_deg, target_dec_deg, target_dist_ly)\n\t\tvar beacon_vec: Vector2 = Vector2(float(beacon[\"ra\"]), float(beacon[\"dec\"]))\n\t\tcall_deferred(\"_on_shift_task_done\", target_id, result, beacon_vec)\n\t)\n\t_active_shift_tasks.append(task_id)\n\nfunc _on_shift_task_done(target_id: String, shifted_stars: Array, beacon_ra_dec: Vector2) -> void:\n\t_reap_completed_tasks()\n\tstar_catalog_shifted.emit(target_id, shifted_stars, beacon_ra_dec)\n\nfunc _reap_completed_tasks() -> void:\n\tvar i: int = _active_shift_tasks.size() - 1\n\twhile i >= 0:\n\t\tvar tid: int = _active_shift_tasks[i]\n\t\tif WorkerThreadPool.is_task_completed(tid):\n\t\t\tWorkerThreadPool.wait_for_task_completion(tid)\n\t\t\t_active_shift_tasks.remove_at(i)\n\t\ti -= 1\n\nfunc _lookup_star_system(target_id: String) -> Dictionary:\n\tvar catalog: Dictionary = {\n\t\t\"alpha_centauri\": {\"ra\": 219.902, \"dec\": -60.834, \"dist_ly\": 4.37}\n\t}\n\treturn catalog.get(target_id, {}) as Dictionary",
+  "usage_example_stardome": {
+    "connect_signal": "CelestialMath.star_catalog_shifted.connect(_on_stars_ready)",
+    "trigger_async_shift": "CelestialMath.shift_star_catalog_async(\"alpha_centauri\", base_stars, 219.902, -60.834, 4.37)",
+    "cleanup_note": "If the game exits while a shift is running, call WorkerThreadPool.wait_for_task_completion(tid) for remaining IDs in _exit_tree()."
+  },
+  "verification_test_case_alpha_centauri": {
+    "observer_target": {
+      "name": "Alpha Centauri",
+      "ra_deg": 219.902,
+      "dec_deg": -60.834,
+      "dist_ly": 4.37,
+      "cartesian_ly": {
+        "ox": -1.6338,
+        "oy": -1.3661,
+        "oz": -3.8159
+      }
+    },
+    "expected_home_beacon_sun": {
+      "ra_deg": 39.902,
+      "dec_deg": 60.834,
+      "dist_ly": 4.37,
+      "apparent_mag": 0.47,
+      "constellation_check": "Cassiopeia (exact inverse of Alpha Centauri)"
+    },
+    "expected_shifted_sirius": {
+      "input_from_earth": {
+        "ra_deg": 101.287,
+        "dec_deg": -16.716,
+        "dist_ly": 8.60,
+        "mag": -1.46
+      },
+      "cartesian_from_earth_ly": {
+        "sx": -1.6121,
+        "sy": 8.0773,
+        "sz": -2.4736
+      },
+      "shifted_vector_ly": {
+        "dx": 0.0217,
+        "dy": 9.4434,
+        "dz": 1.3423
+      },
+      "output_from_alpha_centauri": {
+        "ra_deg": 89.87,
+        "dec_deg": 8.09,
+        "dist_ly": 9.54,
+        "apparent_mag": -1.24,
+        "sky_check": "Appears ~1.3 deg from Betelgeuse in Orion"
+      }
+    }
+  }
+}

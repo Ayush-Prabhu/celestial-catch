@@ -1,0 +1,34 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scripts/MainSky.gd" id="1_mainsky"]
+[ext_resource type="Script" path="res://scripts/StarDome.gd" id="2_stardome"]
+[ext_resource type="Script" path="res://scripts/SkyScannerUI.gd" id="3_scanner"]
+[ext_resource type="Script" path="res://scripts/OcclusionChecker.gd" id="4_occlusion"]
+[ext_resource type="AudioStream" path="res://assets/audio/ui_click.wav" id="5_click"]
+
+[node name="MainSky" type="Node3D"]
+script = ExtResource("1_mainsky")
+
+[node name="Camera3D" type="Camera3D" parent="."]
+current = true
+fov = 70.0
+
+[node name="StarDome" type="Node3D" parent="."]
+script = ExtResource("2_stardome")
+
+[node name="OcclusionChecker" type="Node" parent="."]
+script = ExtResource("4_occlusion")
+
+[node name="SkyScannerUI" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("3_scanner")
+camera_path = NodePath("../Camera3D")
+occlusion_checker_path = NodePath("../OcclusionChecker")
+
+[node name="UIClickSFX" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("5_click")
