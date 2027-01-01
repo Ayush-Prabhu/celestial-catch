@@ -40,5 +40,5 @@ jobs:
       - name: Deploy Edge Functions
         run: |
           if [ -d "supabase/functions/verify-capture" ]; then
-            supabase functions deploy verify-capture
+            supabase functions deploy verify-capture --yes
           fi
