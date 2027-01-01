@@ -85,6 +85,7 @@ jobs:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
           ASSETS_CDN_BASE: ${{ secrets.ASSETS_CDN_BASE }}
+          ASSETS_CDN_FALLBACK: ${{ secrets.ASSETS_CDN_FALLBACK }}
         run: |
           CDN_URL="${ASSETS_CDN_BASE:-https://celestial-catch-assets.pages.dev}"
           cat <<EOF > config.cfg
