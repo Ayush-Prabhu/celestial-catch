@@ -1,6 +1,6 @@
 extends Node
 
-var DEBUG_MODE: bool = OS.has_feature("debug")
+var DEBUG_MODE: bool = OS.has_feature("editor")
 
 var current_world_id: String = "earth"
 var captured_bodies: Dictionary = {
