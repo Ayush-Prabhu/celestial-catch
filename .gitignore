@@ -3,3 +3,5 @@
 /android/
 config.cfg
 builds/
+
+supabase/.temp/
