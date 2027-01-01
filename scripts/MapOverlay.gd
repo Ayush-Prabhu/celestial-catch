@@ -27,13 +27,7 @@ func _ready() -> void:
 
 
 func _load_planets_data() -> void:
-	if not FileAccess.file_exists("res://data/planets.json"):
-		return
-	var file: FileAccess = FileAccess.open("res://data/planets.json", FileAccess.READ)
-	if file == null:
-		return
-	var parsed: Variant = JSON.parse_string(file.get_as_text())
-	file.close()
+	var parsed: Variant = AssetUpdater.load_json_data("planets.json")
 	if typeof(parsed) == TYPE_DICTIONARY:
 		_planets_data = parsed
 

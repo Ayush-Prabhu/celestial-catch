@@ -51,8 +51,9 @@ func update_gps_position(lat: float, lon: float, active_body_id: String = "") ->
 
 
 func _get_walk_meters_per_face(body_id: String) -> float:
-	if _planets_cache.is_empty() and FileAccess.file_exists("res://data/planets.json"):
-		var file: FileAccess = FileAccess.open("res://data/planets.json", FileAccess.READ)
+	var planets_path: String = AssetUpdater.get_data_path("planets.json")
+	if _planets_cache.is_empty() and FileAccess.file_exists(planets_path):
+		var file: FileAccess = FileAccess.open(planets_path, FileAccess.READ)
 		if file != null:
 			var parsed: Variant = JSON.parse_string(file.get_as_text())
 			file.close()

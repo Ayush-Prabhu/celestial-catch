@@ -1,10 +1,10 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=6 format=3 uid="uid://bmrp4oy28u28u"]
 
-[ext_resource type="Script" path="res://scripts/MainSky.gd" id="1_mainsky"]
-[ext_resource type="Script" path="res://scripts/StarDome.gd" id="2_stardome"]
-[ext_resource type="Script" path="res://scripts/SkyScannerUI.gd" id="3_scanner"]
-[ext_resource type="Script" path="res://scripts/OcclusionChecker.gd" id="4_occlusion"]
-[ext_resource type="AudioStream" path="res://assets/audio/ui_click.wav" id="5_click"]
+[ext_resource type="Script" uid="uid://cqb16bmkrrpx6" path="res://scripts/MainSky.gd" id="1_mainsky"]
+[ext_resource type="Script" uid="uid://d1b5rdcvbpfrm" path="res://scripts/StarDome.gd" id="2_stardome"]
+[ext_resource type="Script" uid="uid://bbgfoimi1v3mj" path="res://scripts/SkyScannerUI.gd" id="3_scanner"]
+[ext_resource type="Script" uid="uid://c4gghxi06yfa0" path="res://scripts/OcclusionChecker.gd" id="4_occlusion"]
+[ext_resource type="AudioStream" uid="uid://dvu4n8iwf43uk" path="res://assets/audio/ui_click.wav" id="5_click"]
 
 [node name="MainSky" type="Node3D"]
 script = ExtResource("1_mainsky")

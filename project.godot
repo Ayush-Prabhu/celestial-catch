@@ -21,6 +21,7 @@ GameState="*res://autoload/GameState.gd"
 CelestialMath="*res://autoload/CelestialMath.gd"
 OSMManager="*res://autoload/OSMManager.gd"
 SupabaseClient="*res://autoload/SupabaseClient.gd"
+AssetUpdater="*res://autoload/AssetUpdater.gd"
 
 [rendering]
 

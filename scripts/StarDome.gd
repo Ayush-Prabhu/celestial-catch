@@ -6,7 +6,7 @@ extends Node3D
 @export var max_star_scale: float = 2.6
 @export var home_beacon_size: float = 2.2
 @export var home_beacon_color: Color = Color(1.0, 0.92, 0.65, 1.0)
-@export var stars_res_path: String = "res://data/stars.json"
+@export var stars_res_path: String = AssetUpdater.get_data_path("stars.json")
 @export var stars_cache_path: String = "user://data_cache/stars.json"
 
 var _star_multimesh_instance: MultiMeshInstance3D
